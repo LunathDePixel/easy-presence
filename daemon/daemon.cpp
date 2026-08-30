@@ -87,11 +87,11 @@ void applyPresence(const std::string& userId, const json& presence) {
     timestamps.SetStart(sessionIt->second.startedAtMs);
     activity.SetTimestamps(std::move(timestamps));
 
-    const std::string canvasId = presence.value("canvasId", "");
-    if (!canvasId.empty() && !g_joinUrlBase.empty()) {
+    const std::string targetId = presence.value("targetId", "");
+    if (!targetId.empty() && !g_joinUrlBase.empty()) {
         discordpp::ActivityButton joinButton;
         joinButton.SetLabel(presence.value("buttonLabel", "Join"));
-        joinButton.SetUrl(g_joinUrlBase + canvasId);
+        joinButton.SetUrl(g_joinUrlBase + targetId);
         activity.AddButton(std::move(joinButton));
     }
 

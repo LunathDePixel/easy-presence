@@ -82,8 +82,8 @@ int main(int argc, char** argv) {
                 if (status == discordpp::Client::Status::Ready) {
                     discordpp::Activity activity;
                     activity.SetType(discordpp::ActivityTypes::Playing);
-                    activity.SetState("canvas " + std::to_string(i + 1));
-                    activity.SetDetails("painting #FFFFFF");
+                    activity.SetState("test session " + std::to_string(i + 1));
+                    activity.SetDetails("harness smoke test");
 
                     client->UpdateRichPresence(activity, [i](discordpp::ClientResult result) {
                         std::cout << "[client " << i << "] UpdateRichPresence success=" << result.Successful();
