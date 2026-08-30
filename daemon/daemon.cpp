@@ -14,6 +14,7 @@
 #include <chrono>
 #include <csignal>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <memory>
@@ -27,7 +28,8 @@ using json = nlohmann::json;
 
 namespace {
 
-constexpr uint64_t kApplicationId = 1448353661251227752ULL;
+uint64_t g_applicationId = 0;
+std::string g_joinUrlBase;
 
 std::atomic<bool> g_running{true};
 
@@ -86,10 +88,10 @@ void applyPresence(const std::string& userId, const json& presence) {
     activity.SetTimestamps(std::move(timestamps));
 
     const std::string canvasId = presence.value("canvasId", "");
-    if (!canvasId.empty()) {
+    if (!canvasId.empty() && !g_joinUrlBase.empty()) {
         discordpp::ActivityButton joinButton;
-        joinButton.SetLabel("Join Canvas");
-        joinButton.SetUrl("https://depixel.art/" + canvasId);
+        joinButton.SetLabel(presence.value("buttonLabel", "Join"));
+        joinButton.SetUrl(g_joinUrlBase + canvasId);
         activity.AddButton(std::move(joinButton));
     }
 
@@ -122,7 +124,7 @@ void handleLink(const json& msg) {
     }
 
     auto client = std::make_shared<discordpp::Client>();
-    client->SetApplicationId(kApplicationId);
+    client->SetApplicationId(g_applicationId);
 
     client->SetStatusChangedCallback(
         [userId](discordpp::Client::Status status, discordpp::Client::Error error, int32_t errorDetail) {
@@ -269,7 +271,24 @@ int createListenSocket(const std::string& socketPath) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    const std::string socketPath = argc > 1 ? argv[1] : "/var/www/dev-depixel-dev/discord-presence/daemon.sock";
+    const std::string socketPath = argc > 1 ? argv[1] : "./daemon.sock";
+
+    const char* applicationIdEnv = std::getenv("DISCORD_APPLICATION_ID");
+    if (!applicationIdEnv || !*applicationIdEnv) {
+        std::cerr << "DISCORD_APPLICATION_ID environment variable is required (your Discord application's ID)"
+                  << std::endl;
+        return 1;
+    }
+    try {
+        g_applicationId = std::stoull(applicationIdEnv);
+    } catch (const std::exception&) {
+        std::cerr << "DISCORD_APPLICATION_ID must be a numeric application ID" << std::endl;
+        return 1;
+    }
+
+    if (const char* joinUrlBaseEnv = std::getenv("JOIN_URL_BASE")) {
+        g_joinUrlBase = joinUrlBaseEnv;
+    }
 
     std::signal(SIGINT, handleSignal);
     std::signal(SIGTERM, handleSignal);

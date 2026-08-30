@@ -46,13 +46,19 @@ Produces `daemon/daemon` and `harness/harness`. Both link against `sdk/discord_s
 ## Running the daemon
 
 ```
-./daemon/daemon /path/to/daemon.sock
+DISCORD_APPLICATION_ID=your_application_id [JOIN_URL_BASE=https://yourgame.example/] ./daemon/daemon /path/to/daemon.sock
 ```
+
+- `DISCORD_APPLICATION_ID` (required) — your Discord application's ID.
+- `JOIN_URL_BASE` (optional) — if set, every presence update that includes a `canvasId` gets a
+  rich-presence button linking to `JOIN_URL_BASE + canvasId`. Leave unset to omit the button
+  entirely.
+- The socket path defaults to `./daemon.sock` if not passed as the first argument.
 
 It listens on that Unix socket for newline-delimited JSON messages:
 
 - `{"type":"link","userId":"...","accessToken":"..."}` — creates or refreshes a user's session
-- `{"type":"presence","userId":"...","state":"...","details":"...","canvasId":"..."}` — sets rich presence (canvasId is optional; when present it adds a "Join Canvas" button linking to `https://depixel.art/{canvasId}`)
+- `{"type":"presence","userId":"...","state":"...","details":"...","canvasId":"...","buttonLabel":"..."}` — sets rich presence (`canvasId` and `buttonLabel` are optional; `buttonLabel` defaults to `"Join"`, and the button is only added when both `canvasId` and `JOIN_URL_BASE` are set)
 - `{"type":"unlink","userId":"..."}` — clears presence and disconnects that user's session
 
 And emits events back:

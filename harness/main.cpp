@@ -5,6 +5,7 @@
 #include <chrono>
 #include <csignal>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -14,8 +15,6 @@
 #include <vector>
 
 namespace {
-
-constexpr uint64_t kApplicationId = 1448353661251227752ULL;
 
 std::atomic<bool> g_running{true};
 std::atomic<int> g_disconnectedCount{0};
@@ -40,7 +39,21 @@ long readVmRssKb() {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: harness <access_token> [access_token...]\n";
+        std::cerr << "usage: DISCORD_APPLICATION_ID=<id> harness <access_token> [access_token...]\n";
+        return 1;
+    }
+
+    const char* applicationIdEnv = std::getenv("DISCORD_APPLICATION_ID");
+    if (!applicationIdEnv || !*applicationIdEnv) {
+        std::cerr << "DISCORD_APPLICATION_ID environment variable is required (your Discord application's ID)"
+                  << std::endl;
+        return 1;
+    }
+    uint64_t applicationId = 0;
+    try {
+        applicationId = std::stoull(applicationIdEnv);
+    } catch (const std::exception&) {
+        std::cerr << "DISCORD_APPLICATION_ID must be a numeric application ID" << std::endl;
         return 1;
     }
 
@@ -54,7 +67,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         const std::string token = argv[i];
         auto client = std::make_shared<discordpp::Client>();
-        client->SetApplicationId(kApplicationId);
+        client->SetApplicationId(applicationId);
 
         client->SetStatusChangedCallback(
             [client, i](discordpp::Client::Status status, discordpp::Client::Error error, int32_t errorDetail) {
